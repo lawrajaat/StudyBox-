@@ -1,0 +1,6 @@
+{
+  "name": "AI Super Learning",
+  "description": "Upload ZIP archives of videos, documents, audio, and images to extract knowledge, learn in simple Bengali, train memory, and take quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

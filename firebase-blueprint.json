@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User language, theme, and processing configuration preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["bn", "en"] },
+        "themeMode": { "type": "string", "enum": ["system", "light", "dark"] },
+        "maxNestedZipDepth": { "type": "integer" },
+        "frameIntervalSec": { "type": "integer" },
+        "chunkDurationSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "themeMode", "createdAt", "updatedAt"]
+    },
+    "LearningProject": {
+      "title": "LearningProject",
+      "description": "A ZIP learning project with extraction/analysis coverage and Bengali summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "string" },
+        "stageMessage": { "type": "string" },
+        "totalZips": { "type": "integer" },
+        "extractedZips": { "type": "integer" },
+        "totalFiles": { "type": "integer" },
+        "supportedFiles": { "type": "integer" },
+        "analyzedFiles": { "type": "integer" },
+        "failedFiles": { "type": "integer" },
+        "unsupportedFiles": { "type": "integer" },
+        "totalBytes": { "type": "integer" },
+        "totalVideoDurationMs": { "type": "integer" },
+        "analyzedAudioMs": { "type": "integer" },
+        "visualCoverageMs": { "type": "integer" },
+        "missingVideoRanges": { "type": "string" },
+        "remainingWork": { "type": "string" },
+        "knowledgeOverviewBn": { "type": "string" },
+        "finalSummaryBn": { "type": "string" },
+        "zipNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "status", "createdAt", "updatedAt"]
+    },
+    "ProjectFileRecord": {
+      "title": "ProjectFileRecord",
+      "description": "Metadata and extraction/analysis status for an individual file discovered inside a ZIP.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "relativePath": { "type": "string" },
+        "sourceZipName": { "type": "string" },
+        "fileCategory": { "type": "string" },
+        "extension": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "sha256": { "type": "string" },
+        "localPath": { "type": "string" },
+        "extractionStatus": { "type": "string" },
+        "analysisStatus": { "type": "string" },
+        "errorReason": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "audioProcessedMs": { "type": "integer" },
+        "visualCoveredMs": { "type": "integer" },
+        "completedSegments": { "type": "integer" },
+        "failedSegments": { "type": "integer" },
+        "missingRangesText": { "type": "string" },
+        "extractedPreview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileName", "relativePath", "fileCategory", "extractionStatus", "analysisStatus", "createdAt", "updatedAt"]
+    },
+    "TranscriptSegment": {
+      "title": "TranscriptSegment",
+      "description": "Timestamped audio/video transcript segment with optional Bengali translation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "startMs": { "type": "integer" },
+        "endMs": { "type": "integer" },
+        "speaker": { "type": "string" },
+        "topicHeading": { "type": "string" },
+        "textOriginal": { "type": "string" },
+        "textBengali": { "type": "string" },
+        "importantTerms": { "type": "array" },
+        "available": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileId", "fileName", "startMs", "endMs", "available", "createdAt", "updatedAt"]
+    },
+    "SceneIndexItem": {
+      "title": "SceneIndexItem",
+      "description": "Chronological video scene analysis entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "startMs": { "type": "integer" },
+        "endMs": { "type": "integer" },
+        "title": { "type": "string" },
+        "visualDescription": { "type": "string" },
+        "spokenExplanation": { "type": "string" },
+        "onScreenText": { "type": "string" },
+        "keyPoints": { "type": "array" },
+        "relatedTranscriptRef": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileId", "fileName", "startMs", "endMs", "title", "createdAt", "updatedAt"]
+    },
+    "KnowledgeChapter": {
+      "title": "KnowledgeChapter",
+      "description": "Structured Bengali Knowledge Book chapter with source citations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "title": { "type": "string" },
+        "explanationBn": { "type": "string" },
+        "concepts": { "type": "array" },
+        "definitions": { "type": "array" },
+        "keyFacts": { "type": "array" },
+        "examples": { "type": "array" },
+        "stepByStep": { "type": "array" },
+        "formulas": { "type": "array" },
+        "diagramDescriptions": { "type": "array" },
+        "practicalApps": { "type": "array" },
+        "faqs": { "type": "array" },
+        "sourceReferences": { "type": "array" },
+        "epistemicLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderIndex", "title", "explanationBn", "createdAt", "updatedAt"]
+    },
+    "LearningLesson": {
+      "title": "LearningLesson",
+      "description": "Teach Me Fast lesson and memory training exercise.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "priority": { "type": "integer" },
+        "mode": { "type": "string" },
+        "title": { "type": "string" },
+        "explanationBn": { "type": "string" },
+        "practicalExample": { "type": "string" },
+        "essentialFacts": { "type": "array" },
+        "checkQuestion": { "type": "string" },
+        "checkAnswer": { "type": "string" },
+        "mnemonic": { "type": "string" },
+        "feynmanPrompt": { "type": "string" },
+        "storyHook": { "type": "string" },
+        "memoryPalaceCue": { "type": "string" },
+        "masteryStatus": { "type": "string" },
+        "reviewCount": { "type": "integer" },
+        "nextReviewAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "orderIndex", "title", "mode", "masteryStatus", "createdAt", "updatedAt"]
+    },
+    "FlashcardItem": {
+      "title": "FlashcardItem",
+      "description": "Spaced repetition flashcard for active recall.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "topic": { "type": "string" },
+        "front": { "type": "string" },
+        "backBn": { "type": "string" },
+        "sourceRef": { "type": "string" },
+        "intervalDays": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "incorrectCount": { "type": "integer" },
+        "nextReviewAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topic", "front", "backBn", "createdAt", "updatedAt"]
+    },
+    "QuizQuestionItem": {
+      "title": "QuizQuestionItem",
+      "description": "Generated quiz question with real user attempt state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "topic": { "type": "string" },
+        "questionType": { "type": "string" },
+        "question": { "type": "string" },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string" },
+        "explanationBn": { "type": "string" },
+        "userAnswer": { "type": "string" },
+        "attempted": { "type": "boolean" },
+        "answeredCorrectly": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topic", "questionType", "question", "correctAnswer", "attempted", "answeredCorrectly", "createdAt", "updatedAt"]
+    },
+    "TutorMessage": {
+      "title": "TutorMessage",
+      "description": "Personal Bengali AI Tutor conversation turn.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "sourceRefs": { "type": "array" },
+        "difficulty": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "difficulty", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Authenticated user preferences document."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/LearningProject" },
+      "description": "User's learning project metadata and coverage summary."
+    },
+    "/users/{userId}/projects/{projectId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/ProjectFileRecord" },
+      "description": "Files extracted or discovered from uploaded ZIPs."
+    },
+    "/users/{userId}/projects/{projectId}/transcripts/{segmentId}": {
+      "schema": { "$ref": "#/entities/TranscriptSegment" },
+      "description": "Timestamped transcript segments for audio and video files."
+    },
+    "/users/{userId}/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/SceneIndexItem" },
+      "description": "Chronological scene analysis entries."
+    },
+    "/users/{userId}/projects/{projectId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/KnowledgeChapter" },
+      "description": "Structured Bengali Knowledge Book chapters."
+    },
+    "/users/{userId}/projects/{projectId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/LearningLesson" },
+      "description": "Teach Me Fast lessons and memory training items."
+    },
+    "/users/{userId}/projects/{projectId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/FlashcardItem" },
+      "description": "Spaced-repetition flashcards."
+    },
+    "/users/{userId}/projects/{projectId}/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizQuestionItem" },
+      "description": "Quiz questions and recorded answers."
+    },
+    "/users/{userId}/projects/{projectId}/tutorMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/TutorMessage" },
+      "description": "Personal AI Tutor chat history."
+    }
+  }
+}

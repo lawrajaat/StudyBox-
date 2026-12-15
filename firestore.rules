@@ -1,0 +1,415 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId == userId &&
+        data.language in ['bn', 'en'] &&
+        data.themeMode in ['system', 'light', 'dark'] &&
+        (!('maxNestedZipDepth' in data) || (data.maxNestedZipDepth is int && data.maxNestedZipDepth >= 1 && data.maxNestedZipDepth <= 5)) &&
+        (!('frameIntervalSec' in data) || (data.frameIntervalSec is int && data.frameIntervalSec >= 5 && data.frameIntervalSec <= 300)) &&
+        (!('chunkDurationSec' in data) || (data.chunkDurationSec is int && data.chunkDurationSec >= 60 && data.chunkDurationSec <= 600)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.status in [
+          'CREATED', 'UPLOADING', 'EXTRACTING', 'READING_DOCS', 'PROCESSING_AUDIO',
+          'ANALYZING_VIDEO', 'GENERATING_TRANSCRIPT', 'BUILDING_KNOWLEDGE_BOOK',
+          'PREPARING_LESSONS', 'FULL_ANALYSIS_COMPLETE', 'PARTIAL_ANALYSIS', 'PAUSED', 'FAILED'
+        ] &&
+        (!('stageMessage' in data) || (data.stageMessage is string && data.stageMessage.size() <= 500)) &&
+        (!('totalZips' in data) || (data.totalZips is int && data.totalZips >= 0)) &&
+        (!('extractedZips' in data) || (data.extractedZips is int && data.extractedZips >= 0)) &&
+        (!('totalFiles' in data) || (data.totalFiles is int && data.totalFiles >= 0)) &&
+        (!('supportedFiles' in data) || (data.supportedFiles is int && data.supportedFiles >= 0)) &&
+        (!('analyzedFiles' in data) || (data.analyzedFiles is int && data.analyzedFiles >= 0)) &&
+        (!('failedFiles' in data) || (data.failedFiles is int && data.failedFiles >= 0)) &&
+        (!('unsupportedFiles' in data) || (data.unsupportedFiles is int && data.unsupportedFiles >= 0)) &&
+        (!('totalBytes' in data) || (data.totalBytes is int && data.totalBytes >= 0)) &&
+        (!('totalVideoDurationMs' in data) || (data.totalVideoDurationMs is int && data.totalVideoDurationMs >= 0)) &&
+        (!('analyzedAudioMs' in data) || (data.analyzedAudioMs is int && data.analyzedAudioMs >= 0)) &&
+        (!('visualCoverageMs' in data) || (data.visualCoverageMs is int && data.visualCoverageMs >= 0)) &&
+        (!('missingVideoRanges' in data) || (data.missingVideoRanges is string && data.missingVideoRanges.size() <= 2000)) &&
+        (!('remainingWork' in data) || (data.remainingWork is string && data.remainingWork.size() <= 1000)) &&
+        (!('knowledgeOverviewBn' in data) || (data.knowledgeOverviewBn is string && data.knowledgeOverviewBn.size() <= 15000)) &&
+        (!('finalSummaryBn' in data) || (data.finalSummaryBn is string && data.finalSummaryBn.size() <= 15000)) &&
+        (!('zipNames' in data) || isValidStringList(data.zipNames, 30)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFileRecord(data, userId) {
+      return data.userId == userId &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 300 &&
+        data.relativePath is string && data.relativePath.size() >= 1 && data.relativePath.size() <= 600 &&
+        (!('sourceZipName' in data) || (data.sourceZipName is string && data.sourceZipName.size() <= 300)) &&
+        data.fileCategory in ['VIDEO', 'DOCUMENT', 'IMAGE', 'AUDIO', 'SUBTITLE', 'ARCHIVE', 'UNSUPPORTED'] &&
+        (!('extension' in data) || (data.extension is string && data.extension.size() <= 20)) &&
+        (!('sizeBytes' in data) || (data.sizeBytes is int && data.sizeBytes >= 0)) &&
+        (!('sha256' in data) || (data.sha256 is string && data.sha256.size() <= 128)) &&
+        (!('localPath' in data) || (data.localPath is string && data.localPath.size() <= 1000)) &&
+        data.extractionStatus in ['PENDING', 'EXTRACTED', 'DUPLICATE', 'CORRUPTED', 'ENCRYPTED', 'UNSAFE_PATH', 'SKIPPED_LIMIT', 'FAILED'] &&
+        data.analysisStatus in ['PENDING', 'PROCESSING', 'COMPLETED', 'PARTIAL', 'FAILED', 'UNSUPPORTED'] &&
+        (!('errorReason' in data) || (data.errorReason is string && data.errorReason.size() <= 1000)) &&
+        (!('durationMs' in data) || (data.durationMs is int && data.durationMs >= 0)) &&
+        (!('audioProcessedMs' in data) || (data.audioProcessedMs is int && data.audioProcessedMs >= 0)) &&
+        (!('visualCoveredMs' in data) || (data.visualCoveredMs is int && data.visualCoveredMs >= 0)) &&
+        (!('completedSegments' in data) || (data.completedSegments is int && data.completedSegments >= 0)) &&
+        (!('failedSegments' in data) || (data.failedSegments is int && data.failedSegments >= 0)) &&
+        (!('missingRangesText' in data) || (data.missingRangesText is string && data.missingRangesText.size() <= 1000)) &&
+        (!('extractedPreview' in data) || (data.extractedPreview is string && data.extractedPreview.size() <= 12000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTranscript(data, userId) {
+      return data.userId == userId &&
+        data.fileId is string && data.fileId.size() >= 1 && data.fileId.size() <= 128 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 300 &&
+        data.startMs is int && data.startMs >= 0 &&
+        data.endMs is int && data.endMs >= 0 &&
+        (!('speaker' in data) || (data.speaker is string && data.speaker.size() <= 120)) &&
+        (!('topicHeading' in data) || (data.topicHeading is string && data.topicHeading.size() <= 300)) &&
+        (!('textOriginal' in data) || (data.textOriginal is string && data.textOriginal.size() <= 15000)) &&
+        (!('textBengali' in data) || (data.textBengali is string && data.textBengali.size() <= 15000)) &&
+        (!('importantTerms' in data) || isValidStringList(data.importantTerms, 30)) &&
+        data.available is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidScene(data, userId) {
+      return data.userId == userId &&
+        data.fileId is string && data.fileId.size() >= 1 && data.fileId.size() <= 128 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 300 &&
+        data.startMs is int && data.startMs >= 0 &&
+        data.endMs is int && data.endMs >= 0 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        (!('visualDescription' in data) || (data.visualDescription is string && data.visualDescription.size() <= 5000)) &&
+        (!('spokenExplanation' in data) || (data.spokenExplanation is string && data.spokenExplanation.size() <= 5000)) &&
+        (!('onScreenText' in data) || (data.onScreenText is string && data.onScreenText.size() <= 5000)) &&
+        (!('keyPoints' in data) || isValidStringList(data.keyPoints, 20)) &&
+        (!('relatedTranscriptRef' in data) || (data.relatedTranscriptRef is string && data.relatedTranscriptRef.size() <= 300)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChapter(data, userId) {
+      return data.userId == userId &&
+        data.orderIndex is int && data.orderIndex >= 0 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.explanationBn is string && data.explanationBn.size() <= 20000 &&
+        (!('concepts' in data) || isValidStringList(data.concepts, 30)) &&
+        (!('definitions' in data) || isValidStringList(data.definitions, 30)) &&
+        (!('keyFacts' in data) || isValidStringList(data.keyFacts, 30)) &&
+        (!('examples' in data) || isValidStringList(data.examples, 20)) &&
+        (!('stepByStep' in data) || isValidStringList(data.stepByStep, 25)) &&
+        (!('formulas' in data) || isValidStringList(data.formulas, 20)) &&
+        (!('diagramDescriptions' in data) || isValidStringList(data.diagramDescriptions, 20)) &&
+        (!('practicalApps' in data) || isValidStringList(data.practicalApps, 20)) &&
+        (!('faqs' in data) || isValidStringList(data.faqs, 20)) &&
+        (!('sourceReferences' in data) || isValidStringList(data.sourceReferences, 40)) &&
+        (!('epistemicLabel' in data) || (data.epistemicLabel is string && data.epistemicLabel.size() <= 120)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLesson(data, userId) {
+      return data.userId == userId &&
+        data.orderIndex is int && data.orderIndex >= 0 &&
+        (!('priority' in data) || (data.priority is int && data.priority >= 1 && data.priority <= 10)) &&
+        data.mode in ['QUICK', 'COMPLETE', 'DEEP', 'REVISION'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        (!('explanationBn' in data) || (data.explanationBn is string && data.explanationBn.size() <= 12000)) &&
+        (!('practicalExample' in data) || (data.practicalExample is string && data.practicalExample.size() <= 5000)) &&
+        (!('essentialFacts' in data) || isValidStringList(data.essentialFacts, 20)) &&
+        (!('checkQuestion' in data) || (data.checkQuestion is string && data.checkQuestion.size() <= 1500)) &&
+        (!('checkAnswer' in data) || (data.checkAnswer is string && data.checkAnswer.size() <= 3000)) &&
+        (!('mnemonic' in data) || (data.mnemonic is string && data.mnemonic.size() <= 2000)) &&
+        (!('feynmanPrompt' in data) || (data.feynmanPrompt is string && data.feynmanPrompt.size() <= 2000)) &&
+        (!('storyHook' in data) || (data.storyHook is string && data.storyHook.size() <= 2500)) &&
+        (!('memoryPalaceCue' in data) || (data.memoryPalaceCue is string && data.memoryPalaceCue.size() <= 2000)) &&
+        data.masteryStatus in ['PENDING', 'UNDERSTOOD', 'DIFFICULT'] &&
+        (!('reviewCount' in data) || (data.reviewCount is int && data.reviewCount >= 0)) &&
+        (!('nextReviewAtMs' in data) || (data.nextReviewAtMs is int && data.nextReviewAtMs >= 0)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcard(data, userId) {
+      return data.userId == userId &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+        data.front is string && data.front.size() >= 1 && data.front.size() <= 2000 &&
+        data.backBn is string && data.backBn.size() >= 1 && data.backBn.size() <= 4000 &&
+        (!('sourceRef' in data) || (data.sourceRef is string && data.sourceRef.size() <= 300)) &&
+        (!('intervalDays' in data) || (data.intervalDays is int && data.intervalDays >= 0)) &&
+        (!('correctCount' in data) || (data.correctCount is int && data.correctCount >= 0)) &&
+        (!('incorrectCount' in data) || (data.incorrectCount is int && data.incorrectCount >= 0)) &&
+        (!('nextReviewAtMs' in data) || (data.nextReviewAtMs is int && data.nextReviewAtMs >= 0)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuiz(data, userId) {
+      return data.userId == userId &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+        data.questionType in ['MCQ', 'TRUE_FALSE', 'SHORT_ANSWER', 'FILL_BLANK', 'EXPLAIN_OWN_WORDS'] &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 2500 &&
+        (!('options' in data) || isValidStringList(data.options, 10)) &&
+        data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 2500 &&
+        (!('explanationBn' in data) || (data.explanationBn is string && data.explanationBn.size() <= 5000)) &&
+        (!('userAnswer' in data) || (data.userAnswer is string && data.userAnswer.size() <= 2500)) &&
+        data.attempted is bool &&
+        data.answeredCorrectly is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTutorMessage(data, userId) {
+      return data.userId == userId &&
+        data.role in ['user', 'model'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 25000 &&
+        (!('sourceRefs' in data) || isValidStringList(data.sourceRefs, 20)) &&
+        data.difficulty in ['EASY', 'MEDIUM', 'DEEP'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'language', 'themeMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'language', 'themeMode', 'maxNestedZipDepth', 'frameIntervalSec', 'chunkDurationSec', 'createdAt', 'updatedAt']) &&
+        isValidUserPreferences(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidUserPreferences(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['language', 'themeMode', 'maxNestedZipDepth', 'frameIntervalSec', 'chunkDurationSec', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(projectId) &&
+          incoming().keys().hasAll(['userId', 'name', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'status', 'stageMessage', 'totalZips', 'extractedZips',
+            'totalFiles', 'supportedFiles', 'analyzedFiles', 'failedFiles', 'unsupportedFiles',
+            'totalBytes', 'totalVideoDurationMs', 'analyzedAudioMs', 'visualCoverageMs',
+            'missingVideoRanges', 'remainingWork', 'knowledgeOverviewBn', 'finalSummaryBn',
+            'zipNames', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidProject(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(projectId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidProject(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'status', 'stageMessage', 'totalZips', 'extractedZips',
+            'totalFiles', 'supportedFiles', 'analyzedFiles', 'failedFiles', 'unsupportedFiles',
+            'totalBytes', 'totalVideoDurationMs', 'analyzedAudioMs', 'visualCoverageMs',
+            'missingVideoRanges', 'remainingWork', 'knowledgeOverviewBn', 'finalSummaryBn',
+            'zipNames', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(projectId);
+
+        match /files/{fileId} {
+          allow get: if isOwner(userId) && isValidId(fileId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(fileId) &&
+            incoming().keys().hasAll(['userId', 'fileName', 'relativePath', 'fileCategory', 'extractionStatus', 'analysisStatus', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly([
+              'userId', 'fileName', 'relativePath', 'sourceZipName', 'fileCategory', 'extension',
+              'sizeBytes', 'sha256', 'localPath', 'extractionStatus', 'analysisStatus', 'errorReason',
+              'durationMs', 'audioProcessedMs', 'visualCoveredMs', 'completedSegments', 'failedSegments',
+              'missingRangesText', 'extractedPreview', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidFileRecord(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(fileId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            isValidFileRecord(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'extractionStatus', 'analysisStatus', 'errorReason', 'durationMs',
+              'audioProcessedMs', 'visualCoveredMs', 'completedSegments', 'failedSegments',
+              'missingRangesText', 'extractedPreview', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(fileId);
+        }
+
+        match /transcripts/{segmentId} {
+          allow get: if isOwner(userId) && isValidId(segmentId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(segmentId) &&
+            incoming().keys().hasAll(['userId', 'fileId', 'fileName', 'startMs', 'endMs', 'available', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly([
+              'userId', 'fileId', 'fileName', 'startMs', 'endMs', 'speaker', 'topicHeading',
+              'textOriginal', 'textBengali', 'importantTerms', 'available', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidTranscript(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(segmentId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            isValidTranscript(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'speaker', 'topicHeading', 'textOriginal', 'textBengali', 'importantTerms', 'available', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(segmentId);
+        }
+
+        match /scenes/{sceneId} {
+          allow get: if isOwner(userId) && isValidId(sceneId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(sceneId) &&
+            incoming().keys().hasAll(['userId', 'fileId', 'fileName', 'startMs', 'endMs', 'title', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly([
+              'userId', 'fileId', 'fileName', 'startMs', 'endMs', 'title', 'visualDescription',
+              'spokenExplanation', 'onScreenText', 'keyPoints', 'relatedTranscriptRef', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidScene(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(sceneId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            isValidScene(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'visualDescription', 'spokenExplanation', 'onScreenText', 'keyPoints', 'relatedTranscriptRef', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(sceneId);
+        }
+
+        match /chapters/{chapterId} {
+          allow get: if isOwner(userId) && isValidId(chapterId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(chapterId) &&
+            incoming().keys().hasAll(['userId', 'orderIndex', 'title', 'explanationBn', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly([
+              'userId', 'orderIndex', 'title', 'explanationBn', 'concepts', 'definitions',
+              'keyFacts', 'examples', 'stepByStep', 'formulas', 'diagramDescriptions',
+              'practicalApps', 'faqs', 'sourceReferences', 'epistemicLabel', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidChapter(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(chapterId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            isValidChapter(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'explanationBn', 'concepts', 'definitions', 'keyFacts', 'examples',
+              'stepByStep', 'formulas', 'diagramDescriptions', 'practicalApps', 'faqs',
+              'sourceReferences', 'epistemicLabel', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(chapterId);
+        }
+
+        match /lessons/{lessonId} {
+          allow get: if isOwner(userId) && isValidId(lessonId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(lessonId) &&
+            incoming().keys().hasAll(['userId', 'orderIndex', 'title', 'mode', 'masteryStatus', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly([
+              'userId', 'orderIndex', 'priority', 'mode', 'title', 'explanationBn',
+              'practicalExample', 'essentialFacts', 'checkQuestion', 'checkAnswer',
+              'mnemonic', 'feynmanPrompt', 'storyHook', 'memoryPalaceCue',
+              'masteryStatus', 'reviewCount', 'nextReviewAtMs', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidLesson(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(lessonId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            isValidLesson(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'masteryStatus', 'reviewCount', 'nextReviewAtMs', 'mode', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(lessonId);
+        }
+
+        match /flashcards/{cardId} {
+          allow get: if isOwner(userId) && isValidId(cardId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(cardId) &&
+            incoming().keys().hasAll(['userId', 'topic', 'front', 'backBn', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly([
+              'userId', 'topic', 'front', 'backBn', 'sourceRef', 'intervalDays',
+              'correctCount', 'incorrectCount', 'nextReviewAtMs', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidFlashcard(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(cardId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            isValidFlashcard(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'intervalDays', 'correctCount', 'incorrectCount', 'nextReviewAtMs', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(cardId);
+        }
+
+        match /quizzes/{quizId} {
+          allow get: if isOwner(userId) && isValidId(quizId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(quizId) &&
+            incoming().keys().hasAll(['userId', 'topic', 'questionType', 'question', 'correctAnswer', 'attempted', 'answeredCorrectly', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly([
+              'userId', 'topic', 'questionType', 'question', 'options', 'correctAnswer',
+              'explanationBn', 'userAnswer', 'attempted', 'answeredCorrectly', 'createdAt', 'updatedAt'
+            ]) &&
+            isValidQuiz(incoming(), userId);
+          allow update: if isOwner(userId) && isValidId(quizId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            isValidQuiz(incoming(), userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'userAnswer', 'attempted', 'answeredCorrectly', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(quizId);
+        }
+
+        match /tutorMessages/{msgId} {
+          allow get: if isOwner(userId) && isValidId(msgId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(msgId) &&
+            incoming().keys().hasAll(['userId', 'role', 'text', 'difficulty', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['userId', 'role', 'text', 'sourceRefs', 'difficulty', 'createdAt', 'updatedAt']) &&
+            isValidTutorMessage(incoming(), userId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(msgId);
+        }
+      }
+    }
+  }
+}
