@@ -2,9 +2,6 @@ name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
-      - master
   pull_request:
     branches:
       - main
@@ -13,7 +10,7 @@ on:
 
 jobs:
   build-apk:
-    name: Test & Build Debug APK
+    name: Test & Build Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -34,7 +31,7 @@ jobs:
           chmod +x ./gradlew
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
+              tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
             else
               keytool -genkeypair -v \
                 -keystore debug.keystore \
@@ -62,7 +59,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Build Signed Release APK (when keystore secrets are configured)
+      - name: Build Signed Release APK (optional when signing secrets exist)
         id: release_apk
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -70,20 +67,21 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ github.workspace }}/my-upload-key.jks"
-            export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "${GITHUB_WORKSPACE}/my-upload-key.jks"
+            export KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
             ./gradlew :app:assembleRelease --no-daemon
+            rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks"
             echo "built=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Skipping signed release APK (no signing secrets configured)."
+            echo "Skipping signed release APK (signing secrets not configured)."
             echo "built=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload Release APK (when built)
+      - name: Upload Release APK
         if: steps.release_apk.outputs.built == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: AI-Super-Learning-release-apk
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
-          if-no-files-found: warn
+          if-no-files-found: ignore
